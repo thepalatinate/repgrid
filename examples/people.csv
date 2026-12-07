@@ -1,0 +1,12 @@
+# topic: People in my life (fictional example)
+# scale: 1-5
+# 1 = close to the left pole, 5 = close to the right pole
+left_pole,right_pole,Self,Ideal self,Mother,Father,Sibling,Best friend,Partner,Disliked person,Admired person,Teacher
+Calm under pressure,Easily rattled,4,1,2,4,3,2,2,5,1,2
+Warm,Cold,2,1,1,4,2,1,1,5,2,3
+Curious,Incurious,1,1,3,4,2,2,2,4,1,1
+Spontaneous,Plans everything,2,3,5,2,1,2,4,3,4,4
+Honest,Manipulative,2,1,1,3,2,1,1,5,1,2
+Follows through,Leaves things unfinished,4,1,1,3,4,2,2,4,1,1
+Traditional,Unconventional,4,3,1,1,4,4,3,2,3,2
+Shows feelings,Keeps feelings hidden,4,2,2,5,3,2,1,4,2,3

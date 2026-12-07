@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repertory grid</title>
+<style>
+:root{--bg:#fafaf9;--card:#fff;--text:#1c1917;--muted:#6b6560;--line:#e7e5e4;--accent:#1d4ed8;--accent-bg:#e8efff;--hl:#c2410c;--danger:#b91c1c;--r:10px}
+@media (prefers-color-scheme:dark){:root{--bg:#161514;--card:#1f1e1c;--text:#f2f0ee;--muted:#a8a29e;--line:#34322f;--accent:#7aa2ff;--accent-bg:#1e2a48;--hl:#fb923c;--danger:#f87171}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:920px;margin:0 auto;padding:24px 16px 80px}
+h1{font-size:26px;font-weight:600;margin:0 0 4px}
+h2{font-size:20px;font-weight:600;margin:28px 0 8px}
+h3{font-size:16px;font-weight:600;margin:20px 0 6px}
+p.lead{color:var(--muted);margin:0 0 20px}
+.muted{color:var(--muted)}.small{font-size:13px}
+nav.steps{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 20px}
+nav.steps button{border-radius:999px}
+nav.steps button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin:12px 0}
+button{font:inherit;font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.ghost{border-color:transparent;background:transparent}
+button.danger{color:var(--danger)}
+input[type=text],select,textarea{font:inherit;font-size:15px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);width:100%}
+label{font-size:14px;color:var(--muted);display:block;margin:0 0 4px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}}
+.el-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px;align-items:center;margin:6px 0}
+.triad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.triad button{padding:16px 8px;font-size:16px;font-weight:500;border-radius:var(--r)}
+.triad button.odd{border:2px solid var(--hl);color:var(--hl)}
+.clist{list-style:none;padding:0;margin:0}
+.clist li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.rate-row{display:grid;grid-template-columns:minmax(90px,170px) 1fr;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.rate-btns{display:flex;gap:6px}
+.rate-btns button{flex:1;padding:6px 0;min-width:34px}
+.rate-btns button.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent);font-weight:600}
+.poles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px}
+.pole{background:var(--bg);border-radius:8px;padding:8px 10px;font-size:14px}
+.err{color:var(--danger);font-size:13px;min-height:18px;margin:6px 0 0}
+table{border-collapse:collapse;font-size:13px;width:100%}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.bar{height:8px;background:var(--accent);border-radius:4px}
+.callout{border-left:3px solid var(--accent);padding:6px 12px;margin:10px 0;background:var(--card)}
+svg text{fill:var(--text)}
+footer{margin-top:40px;font-size:13px;color:var(--muted)}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Repertory grid</h1>
+<p class="lead">Explore how you make sense of people (or anything else) with George Kelly's repertory grid technique. Everything stays in your browser.</p>
+
+<nav class="steps" id="steps" aria-label="Steps">
+  <button data-step="0">1. Elements</button>
+  <button data-step="1">2. Constructs</button>
+  <button data-step="2">3. Ratings</button>
+  <button data-step="3">4. Results</button>
+</nav>
+
+<!-- STEP 1 -->
+<section id="s0">
+  <div class="card">
+    <div class="grid2">
+      <div><label for="topic">Topic</label><input type="text" id="topic" placeholder="People in my life"></div>
+      <div><label for="scale">Rating scale</label>
+        <select id="scale"><option value="5">1 to 5</option><option value="7">1 to 7</option></select></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Elements</h3>
+    <p class="muted small">The people (or things) you will compare. Aim for 6 to 12. The role is a prompt; the name is what appears in the grid. Initials are fine.</p>
+    <div id="elList"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="addEl">Add element</button>
+      <button id="kellyRoles" class="ghost">Use Kelly's classic roles</button>
+    </div>
+    <div class="grid2" style="margin-top:14px">
+      <div><label for="selfSel">Which element is you?</label><select id="selfSel"></select></div>
+      <div><label for="idealSel">Which is your ideal self?</label><select id="idealSel"></select></div>
+    </div>
+    <p class="err" id="err0"></p>
+  </div>
+  <div class="row"><button class="primary" data-go="1">Next: constructs</button></div>
+</section>
+
+<!-- STEP 2 -->
+<section id="s1" class="hidden">
+  <div class="card">
+    <h3 style="margin-top:0">Compare three</h3>
+    <p class="muted small">In what important way are two of these alike, and different from the third? Tap the one that is different.</p>
+    <div class="triad" id="triad"></div>
+    <div class="grid2">
+      <div><label for="likePole">How the two are alike</label><input type="text" id="likePole" placeholder="Patient"></div>
+      <div><label for="diffPole">How the third is different (its opposite)</label><input type="text" id="diffPole" placeholder="Quick-tempered"></div>
+    </div>
+    <p class="err" id="err1"></p>
+    <div class="row">
+      <button class="primary" id="addConstruct">Add construct</button>
+      <button id="newTriad">Show another three</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Your constructs <span class="muted small" id="cCount"></span></h3>
+    <p class="muted small">Rating 1 means close to the left pole; the top rating means close to the right pole. Aim for 8 to 12 constructs.</p>
+    <ul class="clist" id="cList"></ul>
+    <details style="margin-top:10px"><summary class="small">Add a construct by hand</summary>
+      <div class="grid2" style="margin-top:8px">
+        <input type="text" id="manLeft" placeholder="Left pole">
+        <input type="text" id="manRight" placeholder="Right pole">
+      </div>
+      <button id="manAdd" style="margin-top:8px">Add</button>
+    </details>
+  </div>
+  <div class="row"><button data-go="0">Back</button><button class="primary" data-go="2">Next: ratings</button></div>
+</section>
+
+<!-- STEP 3 -->
+<section id="s2" class="hidden">
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <span id="rCount" class="muted small"></span>
+      <span id="rDone" class="muted small"></span>
+    </div>
+    <div class="poles"><div class="pole" id="rLeft"></div><div class="pole" id="rRight" style="text-align:right"></div></div>
+    <div id="rRows"></div>
+    <p class="err" id="err2"></p>
+    <div class="row" style="justify-content:space-between">
+      <button id="rPrev">Previous construct</button>
+      <button id="rNext" class="primary">Next construct</button>
+    </div>
+  </div>
+  <div class="row"><button data-go="1">Back</button><button class="primary" data-go="3">See results</button></div>
+</section>
+
+<!-- STEP 4 -->
+<section id="s3" class="hidden">
+  <div id="results"></div>
+</section>
+
+<div class="card" style="margin-top:28px">
+  <h3 style="margin-top:0">Save and load</h3>
+  <div class="row">
+    <button id="expCsv">Download CSV</button>
+    <button id="expJson">Download JSON</button>
+    <label class="small" style="margin:0"><input type="file" id="imp" accept=".csv,.json" style="display:none"><span role="button" tabindex="0" id="impBtn" style="display:inline-block;padding:7px 14px;border:1px solid var(--line);border-radius:8px;cursor:pointer;color:var(--text);background:var(--card)">Open a file</span></label>
+    <button id="loadEx" class="ghost">Load fictional example</button>
+    <button id="reset" class="ghost danger">Start over</button>
+  </div>
+  <p class="muted small">The CSV works with the <code>repgrid</code> Python tool: <code>repgrid analyze grid.csv --self "Self" --ideal "Ideal self"</code></p>
+  <p class="err" id="errIO"></p>
+</div>
+
+<footer>
+  Based on George A. Kelly, <em>The Psychology of Personal Constructs</em> (1955). Analysis follows Fransella, Bell &amp; Bannister, <em>A Manual for Repertory Grid Technique</em> (2004).
+  A grid maps how one person construes their world at one moment; it is a prompt for reflection, not a test or diagnosis.
+</footer>
+</main>
+
+<script>
+"use strict";
+const KELLY_ROLES = ["Myself","Ideal self","Mother","Father","Brother or sister","Close friend","Partner or ex-partner","Someone you dislike","Someone you admire","A boss or teacher","Someone you pity"];
+const EXAMPLE = {topic:"People in my life (fictional example)",scale:[1,5],
+  elements:["Self","Ideal self","Mother","Father","Sibling","Best friend","Partner","Disliked person","Admired person","Teacher"],
+  constructs:[["Calm under pressure","Easily rattled"],["Warm","Cold"],["Curious","Incurious"],["Spontaneous","Plans everything"],["Honest","Manipulative"],["Follows through","Leaves things unfinished"],["Traditional","Unconventional"],["Shows feelings","Keeps feelings hidden"]],
+  ratings:[[4,1,2,4,3,2,2,5,1,2],[2,1,1,4,2,1,1,5,2,3],[1,1,3,4,2,2,2,4,1,1],[2,3,5,2,1,2,4,3,4,4],[2,1,1,3,2,1,1,5,1,2],[4,1,1,3,4,2,2,4,1,1],[4,3,1,1,4,4,3,2,3,2],[4,2,2,5,3,2,1,4,2,3]],
+  self:"Self",ideal:"Ideal self"};
+const KEY = "repgrid-state-v1";
+
+let S = blank();
+let step = 0, rIdx = 0, triad = [], odd = -1;
+
+function blank(){return {topic:"",max:5,elements:KELLY_ROLES.map(r=>({role:r,name:""})),constructs:[],ratings:[],self:0,ideal:1,usedTriads:[]};}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function load(){try{const t=localStorage.getItem(KEY);if(t){const s=JSON.parse(t);if(s&&Array.isArray(s.elements))S=Object.assign(blank(),s);}}catch(e){}}
+const $ = id => document.getElementById(id);
+function el(tag, attrs={}, text){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k==="class")e.className=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v);}if(text!==undefined)e.textContent=text;return e;}
+function names(){return S.elements.map((e,i)=>(e.name||"").trim()||`(${e.role||"element "+(i+1)})`);}
+function filled(){return S.elements.map((e,i)=>i).filter(i=>(S.elements[i].name||"").trim());}
+
+/* ---------- ratings bookkeeping ---------- */
+function syncRatings(){
+  const E=S.elements.length;
+  S.ratings = S.constructs.map((_,i)=>{const row=(S.ratings[i]||[]).slice(0,E);while(row.length<E)row.push(null);return row;});
+}
+
+/* ---------- navigation ---------- */
+function go(n){
+  if(n>0 && !checkElements()) {n=0;}
+  if(n>=2 && S.constructs.length<2){$("err1").textContent="Add at least two constructs first.";n=1;}
+  step=n;
+  for(let i=0;i<4;i++){$("s"+i).classList.toggle("hidden",i!==n);}
+  document.querySelectorAll("#steps button").forEach(b=>b.classList.toggle("on",+b.dataset.step===n));
+  if(n===0)renderElements();
+  if(n===1){if(!triad.length)nextTriad();renderTriad();renderConstructs();}
+  if(n===2){syncRatings();renderRating();}
+  if(n===3)renderResults();
+  window.scrollTo({top:0});
+}
+function checkElements(){
+  const ok=filled();
+  if(ok.length<3){$("err0").textContent="Name at least three elements (leave unused roles blank).";return false;}
+  const nm=ok.map(i=>S.elements[i].name.trim().toLowerCase());
+  if(new Set(nm).size!==nm.length){$("err0").textContent="Each element needs a different name.";return false;}
+  // drop blank rows permanently once moving on, keeping ratings aligned
+  if(ok.length!==S.elements.length){
+    const sName=S.elements[S.self]?.name, iName=S.elements[S.ideal]?.name;
+    S.ratings=S.ratings.map(r=>ok.map(i=>r[i]??null));
+    S.elements=ok.map(i=>S.elements[i]);
+    S.self=Math.max(-1,S.elements.findIndex(e=>e.name===sName));
+    S.ideal=Math.max(-1,S.elements.findIndex(e=>e.name===iName));
+    S.usedTriads=[];triad=[];
+  }
+  $("err0").textContent="";save();return true;
+}
+
+/* ---------- step 1 ---------- */
+function renderElements(){
+  $("topic").value=S.topic; $("scale").value=String(S.max);
+  const box=$("elList"); box.innerHTML="";
+  S.elements.forEach((e,i)=>{
+    const role=el("input",{type:"text",value:e.role||"",placeholder:"Role","aria-label":"Role "+(i+1)});
+    role.addEventListener("input",()=>{S.elements[i].role=role.value;save();fillSelects();});
+    const nm=el("input",{type:"text",value:e.name||"",placeholder:"Name or initials","aria-label":"Name for "+(e.role||"element "+(i+1))});
+    nm.addEventListener("input",()=>{S.elements[i].name=nm.value;$("err0").textContent="";save();fillSelects();});
+    const del=el("button",{class:"ghost","aria-label":"Remove element",onclick:()=>{S.elements.splice(i,1);S.ratings.forEach(r=>r.splice(i,1));if(S.self>=i)S.self--;if(S.ideal>=i)S.ideal--;S.usedTriads=[];triad=[];save();renderElements();}},"✕");
+    box.append(el("div",{class:"el-row"}),);
+    box.lastChild.append(role,nm,del);
+  });
+  fillSelects();
+}
+function fillSelects(){
+  const n=names();
+  for(const [id,key] of [["selfSel","self"],["idealSel","ideal"]]){
+    const s=$(id); s.innerHTML="";
+    s.append(el("option",{value:"-1"},"(none)"));
+    n.forEach((x,i)=>s.append(el("option",{value:String(i)},x)));
+    s.value=String(S[key]??-1);
+  }
+}
+
+/* ---------- step 2 ---------- */
+function nextTriad(){
+  const n=S.elements.length; if(n<3){triad=[];return;}
+  const used=new Set(S.usedTriads.map(t=>t.join(",")));
+  const count=new Array(n).fill(0); S.usedTriads.forEach(t=>t.forEach(i=>count[i]++));
+  let best=null,bestScore=Infinity;
+  for(let tries=0;tries<400;tries++){
+    const pick=[];while(pick.length<3){const k=Math.floor(Math.random()*n);if(!pick.includes(k))pick.push(k);}
+    pick.sort((a,b)=>a-b);
+    if(used.has(pick.join(","))&&used.size<n*(n-1)*(n-2)/6)continue;
+    const score=pick.reduce((a,k)=>a+count[k],0)+Math.random()*0.5;
+    if(score<bestScore){bestScore=score;best=pick;}
+  }
+  triad=best; odd=-1; S.usedTriads.push(best.slice()); save();
+}
+function renderTriad(){
+  const box=$("triad"); box.innerHTML="";
+  const n=names();
+  triad.forEach((k,pos)=>{
+    box.append(el("button",{class:pos===odd?"odd":"",onclick:()=>{odd=pos;renderTriad();}},n[k]));
+  });
+  const alike=triad.filter((_,p)=>p!==odd).map(k=>n[k]);
+  $("likePole").placeholder = odd>=0 ? `How ${alike[0]} and ${alike[1]} are alike` : "Patient";
+  $("diffPole").placeholder = odd>=0 ? `How ${n[triad[odd]]} is different` : "Quick-tempered";
+}
+function addConstruct(left,right,errId){
+  left=left.trim();right=right.trim();
+  if(!left||!right){$(errId).textContent="Fill in both poles.";return false;}
+  S.constructs.push({left,right});
+  const row=new Array(S.elements.length).fill(null);
+  S.ratings.push(row);
+  $(errId).textContent="";save();renderConstructs();return true;
+}
+function renderConstructs(){
+  const ul=$("cList"); ul.innerHTML="";
+  $("cCount").textContent=`(${S.constructs.length})`;
+  S.constructs.forEach((c,i)=>{
+    const li=el("li");
+    li.append(el("span",{class:"muted small"},"C"+(i+1)));
+    const txt=el("div");
+    const l=el("input",{type:"text",value:c.left,"aria-label":"Left pole of C"+(i+1)});
+    const r=el("input",{type:"text",value:c.right,"aria-label":"Right pole of C"+(i+1)});
+    l.addEventListener("input",()=>{c.left=l.value;save();});
+    r.addEventListener("input",()=>{c.right=r.value;save();});
+    const wrap=el("div",{class:"grid2"});wrap.style.gap="6px";wrap.append(l,r);txt.append(wrap);
+    li.append(txt);
+    const acts=el("div",{class:"row"});acts.style.gap="2px";
+    acts.append(el("button",{class:"ghost",title:"Swap poles (also flips its ratings)","aria-label":"Swap poles",onclick:()=>{[c.left,c.right]=[c.right,c.left];S.ratings[i]=S.ratings[i].map(v=>v==null?null:1+S.max-v);save();renderConstructs();}},"⇄"));
+    acts.append(el("button",{class:"ghost danger","aria-label":"Delete construct",onclick:()=>{S.constructs.splice(i,1);S.ratings.splice(i,1);save();renderConstructs();}},"✕"));
+    li.append(acts); ul.append(li);
+  });
+}
+
+/* ---------- step 3 ---------- */
+function renderRating(){
+  if(!S.constructs.length)return;
+  rIdx=Math.min(rIdx,S.constructs.length-1);
+  const c=S.constructs[rIdx], n=names(), row=S.ratings[rIdx];
+  $("rCount").textContent=`Construct ${rIdx+1} of ${S.constructs.length}`;
+  $("rDone").textContent=`${row.filter(v=>v!=null).length} of ${n.length} rated`;
+  $("rLeft").textContent=`1 = ${c.left}`; $("rRight").textContent=`${c.right} = ${S.max}`;
+  const box=$("rRows"); box.innerHTML="";
+  n.forEach((name,j)=>{
+    const r=el("div",{class:"rate-row"});
+    r.append(el("span",{},name));
+    const b=el("div",{class:"rate-btns"});
+    for(let v=1;v<=S.max;v++){
+      b.append(el("button",{class:row[j]===v?"on":"","aria-label":`${name}: ${v}`,"aria-pressed":String(row[j]===v),onclick:()=>{row[j]=v;$("err2").textContent="";save();renderRating();}},String(v)));
+    }
+    r.append(b);box.append(r);
+  });
+  $("rPrev").style.visibility=rIdx===0?"hidden":"visible";
+  $("rNext").textContent=rIdx===S.constructs.length-1?"See results":"Next construct";
+}
+function ratingNext(){
+  if(S.ratings[rIdx].some(v=>v==null)){$("err2").textContent="Rate everyone on this construct first.";return;}
+  if(rIdx<S.constructs.length-1){rIdx++;renderRating();}else go(3);
+}
+
+/* ---------- analysis (mirrors repgrid/analysis.py) ---------- */
+function mean(a){return a.reduce((x,y)=>x+y,0)/a.length;}
+function analyse(){
+  const R=S.ratings, C=R.length, E=S.elements.length, range=S.max-1;
+  const X=R.map(r=>{const m=mean(r);return r.map(v=>v-m);});
+  const D=[...Array(E)].map((_,a)=>[...Array(E)].map((_,b)=>Math.sqrt(R.reduce((s,r)=>s+(r[a]-r[b])**2,0))/(Math.sqrt(C)*range)));
+  const norms=X.map(r=>Math.sqrt(r.reduce((s,v)=>s+v*v,0)));
+  const Cor=X.map((a,i)=>X.map((b,k)=>(norms[i]===0||norms[k]===0)?NaN:a.reduce((s,v,j)=>s+v*b[j],0)/(norms[i]*norms[k])));
+  const ss=norms.map(n=>n*n), tot=ss.reduce((a,b)=>a+b,0);
+  const variation=ss.map(v=>tot?100*v/tot:0);
+  // PCA via eigen-decomposition of X X^T (C x C), Jacobi method
+  const M=X.map(a=>X.map(b=>a.reduce((s,v,j)=>s+v*b[j],0)));
+  const {vals,vecs}=jacobi(M);
+  const order=vals.map((v,i)=>i).sort((a,b)=>vals[b]-vals[a]);
+  const K=Math.min(C,E);
+  const comps=order.slice(0,K).map(i=>{
+    let u=vecs.map(r=>r[i]);
+    let big=0;u.forEach((v,k)=>{if(Math.abs(v)>Math.abs(u[big]))big=k;});
+    if(u[big]<0)u=u.map(v=>-v);
+    const scores=[...Array(E)].map((_,j)=>u.reduce((s,v,k)=>s+v*X[k][j],0));
+    return {lambda:Math.max(vals[i],0),load:u,scores};
+  });
+  const lsum=comps.reduce((s,c)=>s+c.lambda,0)||1;
+  comps.forEach(c=>c.var=c.lambda/lsum);
+  return {D,Cor,variation,comps};
+}
+function jacobi(A0){
+  const n=A0.length, A=A0.map(r=>r.slice()), V=[...Array(n)].map((_,i)=>[...Array(n)].map((_,j)=>i===j?1:0));
+  for(let sweep=0;sweep<100;sweep++){
+    let off=0;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)off+=A[i][j]**2;
+    if(off<1e-20)break;
+    for(let p=0;p<n;p++)for(let q=p+1;q<n;q++){
+      if(Math.abs(A[p][q])<1e-15)continue;
+      const th=(A[q][q]-A[p][p])/(2*A[p][q]);
+      const t=Math.sign(th||1)/(Math.abs(th)+Math.sqrt(th*th+1));
+      const c=1/Math.sqrt(t*t+1), s=t*c;
+      for(let k=0;k<n;k++){const akp=A[k][p],akq=A[k][q];A[k][p]=c*akp-s*akq;A[k][q]=s*akp+c*akq;}
+      for(let k=0;k<n;k++){const apk=A[p][k],aqk=A[q][k];A[p][k]=c*apk-s*aqk;A[q][k]=s*apk+c*aqk;}
+      for(let k=0;k<n;k++){const vkp=V[k][p],vkq=V[k][q];V[k][p]=c*vkp-s*vkq;V[k][q]=s*vkp+c*vkq;}
+    }
+  }
+  return {vals:A.map((r,i)=>r[i]),vecs:V};
+}
+function poles(comp,n=3){
+  const idx=comp.load.map((v,i)=>i).sort((a,b)=>Math.abs(comp.load[b])-Math.abs(comp.load[a])).slice(0,n);
+  const pos=[],neg=[];
+  idx.forEach(i=>{const c=S.constructs[i];if(comp.load[i]>=0){pos.push(c.right);neg.push(c.left);}else{pos.push(c.left);neg.push(c.right);}});
+  return {pos,neg};
+}
+
+/* ---------- step 4 ---------- */
+function renderResults(){
+  const box=$("results"); box.innerHTML="";
+  syncRatings();
+  const missing=S.ratings.reduce((s,r)=>s+r.filter(v=>v==null).length,0);
+  if(S.constructs.length<2||missing){
+    box.append(el("div",{class:"card"},missing?`${missing} ratings are still missing. Finish step 3 to see results.`:"Add at least two constructs first."));
+    return;
+  }
+  const n=names(), A=analyse(), E=n.length, C=S.constructs.length;
+  const pct=v=>Math.round(v*100)+"%";
+
+  // dimensions
+  const c1=A.comps[0], p1=poles(c1);
+  box.append(el("h2",{},"Main dimensions"));
+  const d=el("div",{class:"card"});
+  d.append(el("p",{},`Component 1 carries ${pct(c1.var)} of the variation. One end: ${p1.pos.join(", ")}. Other end: ${p1.neg.join(", ")}.`));
+  if(A.comps[1]){const p2=poles(A.comps[1]);d.append(el("p",{},`Component 2 carries ${pct(A.comps[1].var)} more. One end: ${p2.pos.join(", ")}. Other end: ${p2.neg.join(", ")}.`));}
+  box.append(d);
+  if(A.comps[1])box.append(biplot(A,n));
+
+  // self vs ideal
+  const si=S.self, ii=S.ideal;
+  if(si>=0||ii>=0){
+    box.append(el("h2",{},"Self and ideal self"));
+    const card=el("div",{class:"card"});
+    const near=j=>A.D[j].map((v,k)=>[k,v]).filter(x=>x[0]!==j).sort((a,b)=>a[1]-b[1]).slice(0,3).map(([k,v])=>`${n[k]} (${v.toFixed(2)})`).join(", ");
+    if(si>=0)card.append(el("p",{},`${n[si]} is closest to: ${near(si)}.`));
+    if(ii>=0)card.append(el("p",{},`${n[ii]} is closest to: ${near(ii)}.`));
+    if(si>=0&&ii>=0){
+      card.append(el("p",{},`Distance between ${n[si]} and ${n[ii]}: ${A.D[si][ii].toFixed(2)} (0 = identical, 1 = opposite on everything).`));
+      const gaps=S.constructs.map((c,i)=>({i,a:S.ratings[i][si],b:S.ratings[i][ii]})).filter(g=>g.a!==g.b).sort((x,y)=>Math.abs(y.a-y.b)-Math.abs(x.a-x.b));
+      if(gaps.length){
+        const t=table(["#","Construct",n[si],n[ii],"Gap"],gaps.map(g=>["C"+(g.i+1),`${S.constructs[g.i].left} / ${S.constructs[g.i].right}`,g.a,g.b,Math.abs(g.a-g.b)]),[2,3,4]);
+        card.append(el("p",{class:"small muted"},"Where they differ, largest gap first:"),t);
+      }
+      const same=S.constructs.map((c,i)=>i).filter(i=>S.ratings[i][si]===S.ratings[i][ii]);
+      if(same.length)card.append(el("p",{class:"small"},`Rated the same on: ${same.map(i=>"C"+(i+1)).join(", ")}.`));
+    }
+    box.append(card);
+  }
+
+  // constructs
+  box.append(el("h2",{},"Constructs"));
+  const cc=el("div",{class:"card"});
+  cc.append(el("p",{class:"small muted"},"Share of variation: how much each construct is used to tell the elements apart."));
+  const vt=el("table");
+  [...A.variation.keys()].sort((a,b)=>A.variation[b]-A.variation[a]).forEach(i=>{
+    const tr=el("tr");tr.append(el("td",{},"C"+(i+1)),el("td",{},`${S.constructs[i].left} / ${S.constructs[i].right}`));
+    const bar=el("td");bar.style.width="30%";const b=el("div",{class:"bar"});b.style.width=Math.max(2,A.variation[i]*3)+"%";bar.append(b);
+    tr.append(bar,el("td",{class:"num"},A.variation[i].toFixed(1)+"%"));vt.append(tr);
+  });
+  cc.append(vt);
+  const rel=[];for(let a=0;a<C;a++)for(let b=a+1;b<C;b++)if(Math.abs(A.Cor[a][b])>=0.7)rel.push([a,b,A.Cor[a][b]]);
+  rel.sort((x,y)=>Math.abs(y[2])-Math.abs(x[2]));
+  if(rel.length){
+    cc.append(el("h3",{},"Constructs that move together (|r| ≥ 0.70)"));
+    const ul=el("ul");rel.forEach(([a,b,r])=>ul.append(el("li",{},`C${a+1} and C${b+1}: r = ${(r>0?"+":"")+r.toFixed(2)} (${r>0?"same":"opposite"} direction)`)));cc.append(ul);
+  }
+  cc.append(el("h3",{},"Correlation matrix"));
+  cc.append(heat(A.Cor,S.constructs.map((_,i)=>"C"+(i+1)),true));
+  box.append(cc);
+
+  // elements
+  box.append(el("h2",{},"Elements"));
+  const ec=el("div",{class:"card"});
+  const pairs=[];for(let a=0;a<E;a++)for(let b=a+1;b<E;b++)pairs.push([a,b,A.D[a][b]]);
+  pairs.sort((x,y)=>x[2]-y[2]);
+  ec.append(el("p",{class:"small muted"},"Distances run from 0 (rated identically) to 1 (opposite on every construct)."));
+  const lists=el("div",{class:"grid2"});
+  const ul1=el("ul"),ul2=el("ul");
+  pairs.slice(0,5).forEach(([a,b,v])=>ul1.append(el("li",{},`${n[a]} and ${n[b]}: ${v.toFixed(2)}`)));
+  pairs.slice(-5).reverse().forEach(([a,b,v])=>ul2.append(el("li",{},`${n[a]} and ${n[b]}: ${v.toFixed(2)}`)));
+  const l1=el("div");l1.append(el("h3",{},"Most alike"),ul1);const l2=el("div");l2.append(el("h3",{},"Most different"),ul2);
+  lists.append(l1,l2);ec.append(lists);
+  ec.append(el("h3",{},"Distance matrix"));
+  ec.append(heat(A.D,n,false));
+  box.append(ec);
+
+  box.append(el("p",{class:"callout small"},"A repertory grid maps how one person construes their world at one moment. Treat these numbers as prompts for reflection and conversation, not as a test score or diagnosis."));
+}
+function table(head,rows,numCols=[]){
+  const w=el("div",{class:"scroll"}),t=el("table"),tr=el("tr");
+  head.forEach((h,i)=>tr.append(el("th",{class:numCols.includes(i)?"num":""},h)));t.append(tr);
+  rows.forEach(r=>{const x=el("tr");r.forEach((v,i)=>x.append(el("td",{class:numCols.includes(i)?"num":""},String(v))));t.append(x);});
+  w.append(t);return w;
+}
+function heat(M,labels,signed){
+  const w=el("div",{class:"scroll"}),t=el("table"),h=el("tr");
+  h.append(el("th"));labels.forEach(l=>h.append(el("th",{class:"num"},l)));t.append(h);
+  M.forEach((row,i)=>{const tr=el("tr");tr.append(el("th",{},labels[i]));
+    row.forEach(v=>{const td=el("td",{class:"num"},isNaN(v)?"—":(signed&&v>0?"+":"")+v.toFixed(2));
+      if(!isNaN(v)){const a=signed?Math.abs(v)*0.55:(1-v)*0.55;const col=signed&&v<0?"194,65,12":"29,78,216";td.style.background=`rgba(${col},${a.toFixed(2)})`;}
+      tr.append(td);});t.append(tr);});
+  w.append(t);return w;
+}
+function biplot(A,n){
+  const NS="http://www.w3.org/2000/svg", W=680, H=560, cx=W/2, cy=H/2;
+  const c1=A.comps[0], c2=A.comps[1];
+  const pts=n.map((_,j)=>[c1.scores[j],c2.scores[j]]);
+  const reach=Math.max(...pts.flat().map(Math.abs))||1;
+  const k=Math.min(W,H)*0.33/reach;
+  const svg=document.createElementNS(NS,"svg");
+  svg.setAttribute("viewBox",`-130 0 ${W+260} ${H}`);svg.setAttribute("width","100%");svg.setAttribute("role","img");
+  svg.setAttribute("aria-label","Biplot of elements and constructs on the first two components");
+  const mk=(tag,at,txt)=>{const e=document.createElementNS(NS,tag);for(const[a,b]of Object.entries(at))e.setAttribute(a,b);if(txt!==undefined)e.textContent=txt;svg.append(e);return e;};
+  mk("line",{x1:-120,y1:cy,x2:W+120,y2:cy,stroke:"currentColor","stroke-opacity":.15});
+  mk("line",{x1:cx,y1:0,x2:cx,y2:H,stroke:"currentColor","stroke-opacity":.15});
+  const maxL=Math.max(...S.constructs.map((_,i)=>Math.hypot(c1.load[i],c2.load[i])))||1;
+  const R=Math.min(W,H)*0.40;
+  S.constructs.forEach((c,i)=>{
+    const lx=c1.load[i],ly=c2.load[i],len=Math.hypot(lx,ly)||1;
+    const vx=lx/len*R, vy=-ly/len*R, op=(0.3+0.7*len/maxL).toFixed(2);
+    mk("line",{x1:cx-vx,y1:cy-vy,x2:cx+vx,y2:cy+vy,stroke:"#94a3b8","stroke-opacity":op,"stroke-width":1});
+    const lab=(x,y,t)=>mk("text",{x:cx+x*1.03,y:cy+y*1.03+4,"font-size":11,"text-anchor":x>=0?"start":"end","fill-opacity":op,style:"fill:var(--muted)"},t);
+    lab(vx,vy,c.right);lab(-vx,-vy,c.left);
+  });
+  const placed=[];
+  const overlaps=b=>placed.some(p=>b.x<p.x+p.w&&p.x<b.x+b.w&&b.y<p.y+p.h&&p.y<b.y+b.h);
+  pts.map(([x,y],j)=>({j,px:cx+x*k,py:cy-y*k})).forEach(({j,px,py})=>{
+    const special=j===S.self||j===S.ideal;
+    mk("circle",{cx:px,cy:py,r:special?7:5,style:`fill:${special?"var(--hl)":"var(--accent)"}`});
+    placed.push({x:px-6,y:py-6,w:12,h:12});
+  });
+  pts.forEach(([x,y],j)=>{
+    const special=j===S.self||j===S.ideal;
+    const px=cx+x*k, py=cy-y*k, w=n[j].length*(special?7.6:7.1), h=15;
+    const tries=[[8,-6,"start"],[8,16,"start"],[-8,-6,"end"],[-8,16,"end"],[8,-20,"start"],[8,30,"start"],[-8,-20,"end"],[-8,30,"end"]];
+    let pick=tries[0];
+    for(const t of tries){const bx=t[2]==="start"?px+t[0]:px+t[0]-w;const box={x:bx,y:py+t[1]-12,w,h};if(!overlaps(box)){pick=t;placed.push(box);break;}}
+    mk("text",{x:px+pick[0],y:py+pick[1],"font-size":13,"font-weight":special?600:400,"text-anchor":pick[2]},n[j]);
+  });
+  const card=el("div",{class:"card"});card.append(svg);
+  card.append(el("p",{class:"small muted"},`Horizontal axis: component 1 (${Math.round(c1.var*100)}% of variation). Vertical axis: component 2 (${Math.round(c2.var*100)}%). Dots are elements; lines are constructs. Elements near a pole label are rated toward that pole. Elements close together are seen as alike.`));
+  return card;
+}
+
+/* ---------- import / export ---------- */
+function csvCell(s){s=String(s);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+function toCSV(){
+  syncRatings();
+  const n=names();
+  const lines=[];if(S.topic)lines.push("# topic: "+S.topic.replace(/\n/g," "));
+  lines.push(`# scale: 1-${S.max}`);
+  lines.push(["left_pole","right_pole",...n].map(csvCell).join(","));
+  S.constructs.forEach((c,i)=>lines.push([c.left,c.right,...S.ratings[i].map(v=>v??"")].map(csvCell).join(",")));
+  return lines.join("\n")+"\n";
+}
+function toJSON(){
+  syncRatings();
+  const n=names();
+  return JSON.stringify({topic:S.topic,scale:[1,S.max],elements:n,constructs:S.constructs.map(c=>({left:c.left,right:c.right})),ratings:S.ratings,self:S.self>=0?n[S.self]:null,ideal:S.ideal>=0?n[S.ideal]:null},null,2);
+}
+function parseCSV(text){
+  const rows=[];let row=[],cell="",q=false;
+  const lines=text.replace(/\r/g,"").split("\n").filter(l=>!l.trim().startsWith("#")||false);
+  const meta={};text.replace(/\r/g,"").split("\n").forEach(l=>{const m=l.trim().match(/^#\s*([a-z]+)\s*:\s*(.*)$/i);if(m)meta[m[1].toLowerCase()]=m[2].trim();});
+  const body=lines.join("\n");
+  for(let i=0;i<body.length;i++){const ch=body[i];
+    if(q){if(ch==='"'){if(body[i+1]==='"'){cell+='"';i++;}else q=false;}else cell+=ch;}
+    else if(ch==='"')q=true;else if(ch===","){row.push(cell);cell="";}else if(ch==="\n"){row.push(cell);rows.push(row);row=[];cell="";}else cell+=ch;}
+  if(cell||row.length){row.push(cell);rows.push(row);}
+  const clean=rows.filter(r=>r.some(c=>c.trim()));
+  if(clean.length<2||clean[0].length<4)throw new Error("Expected a header row (left_pole,right_pole,elements…) and at least one construct.");
+  const els=clean[0].slice(2).map(s=>s.trim());
+  const max=meta.scale?parseInt(meta.scale.split("-")[1],10):5;
+  return {topic:meta.topic||"",scale:[1,max],elements:els,
+    constructs:clean.slice(1).map(r=>[r[0].trim(),r[1].trim()]),
+    ratings:clean.slice(1).map(r=>{if(r.length!==clean[0].length)throw new Error("A construct row has the wrong number of cells.");return r.slice(2).map(v=>v.trim()===""?null:Number(v));})};
+}
+function adopt(d){
+  const els=d.elements.map(e=>typeof e==="string"?e:e.name);
+  const cons=d.constructs.map(c=>Array.isArray(c)?{left:c[0],right:c[1]}:{left:c.left,right:c.right});
+  const max=(d.scale&&d.scale[1])||5;
+  if(d.ratings.some(r=>r.some(v=>v!=null&&(isNaN(v)||v<1||v>max))))throw new Error(`Ratings must be between 1 and ${max}.`);
+  const find=nm=>nm?els.findIndex(e=>e.toLowerCase()===String(nm).toLowerCase()):-1;
+  let self=find(d.self), ideal=find(d.ideal);
+  if(self<0)self=els.findIndex(e=>/^(self|me|myself)$/i.test(e));
+  if(ideal<0)ideal=els.findIndex(e=>/ideal/i.test(e));
+  S={topic:d.topic||"",max:max===7?7:5,elements:els.map(e=>({role:"",name:e})),constructs:cons,ratings:d.ratings.map(r=>r.slice()),self,ideal,usedTriads:[]};
+  triad=[];rIdx=0;save();
+}
+function download(name,text,type){
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+}
+function fileBase(){return (S.topic||"repertory-grid").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"repertory-grid";}
+
+/* ---------- wiring ---------- */
+document.querySelectorAll("[data-step]").forEach(b=>b.addEventListener("click",()=>go(+b.dataset.step)));
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(+b.dataset.go)));
+$("topic").addEventListener("input",e=>{S.topic=e.target.value;save();});
+$("scale").addEventListener("change",e=>{const m=+e.target.value;S.max=m;S.ratings=S.ratings.map(r=>r.map(v=>v!=null&&v>m?null:v));save();});
+$("selfSel").addEventListener("change",e=>{S.self=+e.target.value;save();});
+$("idealSel").addEventListener("change",e=>{S.ideal=+e.target.value;save();});
+$("addEl").addEventListener("click",()=>{S.elements.push({role:"",name:""});S.ratings.forEach(r=>r.push(null));save();renderElements();});
+$("kellyRoles").addEventListener("click",()=>{const have=new Set(S.elements.map(e=>(e.role||"").toLowerCase()));KELLY_ROLES.forEach(r=>{if(!have.has(r.toLowerCase())){S.elements.push({role:r,name:""});S.ratings.forEach(x=>x.push(null));}});save();renderElements();});
+$("addConstruct").addEventListener("click",()=>{
+  if(odd<0){$("err1").textContent="Tap the one that is different first.";return;}
+  if(addConstruct($("likePole").value,$("diffPole").value,"err1")){$("likePole").value="";$("diffPole").value="";nextTriad();renderTriad();}
+});
+$("newTriad").addEventListener("click",()=>{nextTriad();renderTriad();$("err1").textContent="";});
+$("manAdd").addEventListener("click",()=>{if(addConstruct($("manLeft").value,$("manRight").value,"err1")){$("manLeft").value="";$("manRight").value="";}});
+$("rPrev").addEventListener("click",()=>{if(rIdx>0){rIdx--;$("err2").textContent="";renderRating();}});
+$("rNext").addEventListener("click",ratingNext);
+$("expCsv").addEventListener("click",()=>download(fileBase()+".csv",toCSV(),"text/csv"));
+$("expJson").addEventListener("click",()=>download(fileBase()+".json",toJSON(),"application/json"));
+$("impBtn").addEventListener("click",()=>$("imp").click());
+$("impBtn").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("imp").click();}});
+$("imp").addEventListener("change",async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const t=await f.text();adopt(/\.json$/i.test(f.name)?JSON.parse(t):parseCSV(t));$("errIO").textContent="";go(3);}
+  catch(err){$("errIO").textContent="Couldn't read that file: "+err.message;}
+  e.target.value="";
+});
+$("loadEx").addEventListener("click",()=>{adopt(EXAMPLE);go(3);});
+$("reset").addEventListener("click",()=>{if(!S.constructs.length||window.confirm("Clear this grid and start over?")){S=blank();triad=[];rIdx=0;save();go(0);}});
+
+load();
+go(0);
+</script>
+</body>
+</html>

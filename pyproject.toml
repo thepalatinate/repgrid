@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "repgrid"
+version = "0.1.0"
+description = "Elicit and analyse George Kelly's repertory grids: distances, correlations, PCA biplots and plain-language reports."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.21"]
+keywords = ["repertory grid", "personal construct psychology", "George Kelly", "psychology"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Intended Audience :: Science/Research",
+  "Topic :: Scientific/Engineering :: Information Analysis",
+]
+
+[project.optional-dependencies]
+plot = ["matplotlib>=3.5"]
+dev = ["pytest>=7", "matplotlib>=3.5"]
+
+[project.scripts]
+repgrid = "repgrid.cli:main"
+
+[tool.setuptools]
+packages = ["repgrid"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
