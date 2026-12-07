@@ -88,6 +88,77 @@ def related_constructs(grid: Grid, threshold: float = 0.7
     return sorted(out, key=lambda t: -abs(t[2]))
 
 
+@dataclass
+class ConstructGroup:
+    """Constructs that move together.
+
+    ``members`` holds ``(construct index, flipped)`` pairs. When ``flipped``
+    is true the construct runs the opposite way to the group's anchor, so
+    its right pole belongs with the anchor's left pole.
+    """
+
+    members: list[tuple[int, bool]]
+    mean_abs_r: float
+
+    @property
+    def indices(self) -> list[int]:
+        return [i for i, _ in self.members]
+
+    def sides(self, grid: Grid) -> tuple[list[str], list[str]]:
+        """The poles on each side of the group, oriented to the anchor."""
+        one, other = [], []
+        for i, flipped in self.members:
+            left, right = grid.constructs[i]
+            if flipped:
+                left, right = right, left
+            one.append(left)
+            other.append(right)
+        return one, other
+
+
+def construct_groups(grid: Grid, threshold: float = 0.6
+                     ) -> list[ConstructGroup]:
+    """Group constructs by how closely their ratings move together.
+
+    Average-linkage clustering on the distance ``1 - |r|``: two clusters
+    merge while the average absolute correlation between their members is
+    at least ``threshold``. Constructs that join no group are left out.
+    Groups are sorted by size, then by how tightly they hang together.
+    """
+    corr = construct_correlations(grid)
+    absr = np.abs(np.nan_to_num(corr, nan=0.0))
+    valid = [i for i in range(grid.n_constructs) if not np.isnan(corr[i, i])]
+    clusters: list[list[int]] = [[i] for i in valid]
+
+    def link(a: list[int], b: list[int]) -> float:
+        return float(np.mean([absr[i, j] for i in a for j in b]))
+
+    while len(clusters) > 1:
+        best, pair = -1.0, None
+        for x, y in combinations(range(len(clusters)), 2):
+            s = link(clusters[x], clusters[y])
+            if s > best:
+                best, pair = s, (x, y)
+        if best < threshold or pair is None:
+            break
+        x, y = pair
+        clusters[x] = clusters[x] + clusters[y]
+        del clusters[y]
+
+    groups = []
+    for members in clusters:
+        if len(members) < 2:
+            continue
+        # anchor: the construct most strongly tied to the rest of its group
+        anchor = max(members, key=lambda i: sum(absr[i, j] for j in members if j != i))
+        ordered = [anchor] + sorted((i for i in members if i != anchor),
+                                    key=lambda i: -absr[anchor, i])
+        oriented = [(i, bool(corr[anchor, i] < 0)) for i in ordered]
+        pairs = [absr[i, j] for i, j in combinations(members, 2)]
+        groups.append(ConstructGroup(oriented, float(np.mean(pairs))))
+    return sorted(groups, key=lambda g: (-len(g.members), -g.mean_abs_r))
+
+
 def construct_variation(grid: Grid) -> np.ndarray:
     """Share of the grid's total variation carried by each construct (%).
 
@@ -194,7 +265,8 @@ def nearest_elements(grid: Grid, name: str, n: int = 3
 
 # ---------------------------------------------------------------- summary
 def summarize(grid: Grid, self_name: str | None = None,
-              ideal_name: str | None = None) -> dict:
+              ideal_name: str | None = None,
+              group_threshold: float = 0.6) -> dict:
     """Run every analysis and return the results as one dictionary."""
     res = pca(grid)
     out: dict = {
@@ -206,6 +278,8 @@ def summarize(grid: Grid, self_name: str | None = None,
         "closest_pairs": closest_pairs(grid),
         "most_distant_pairs": most_distant_pairs(grid),
         "related_constructs": related_constructs(grid),
+        "construct_groups": construct_groups(grid, group_threshold),
+        "group_threshold": group_threshold,
         "component_1": component_poles(grid, res, 0),
     }
     if res.n_components > 1:

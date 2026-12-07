@@ -3,7 +3,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from repgrid import (Grid, construct_correlations, construct_variation,
+from repgrid import (Grid, construct_correlations, construct_groups,
+                     construct_variation,
                      element_distances, element_gaps, make_grid,
                      markdown_report, nearest_elements, pca,
                      related_constructs, summarize)
@@ -76,6 +77,36 @@ def test_correlations(small):
     assert c[0, 1] > 0.9
     assert c[0, 2] < -0.9
     assert related_constructs(small, 0.9)
+
+
+def test_construct_groups():
+    # C1 and C2 move together, C3 is their mirror image, C4 is unrelated
+    g = make_grid(
+        ["A", "B", "C", "D", "E"],
+        [("warm", "cold"), ("kind", "cruel"), ("harsh", "gentle"), ("tall", "short")],
+        [[1, 2, 3, 4, 5],
+         [1, 2, 3, 5, 5],
+         [5, 4, 3, 2, 1],
+         [3, 1, 5, 1, 3]],
+    )
+    groups = construct_groups(g)
+    assert len(groups) == 1
+    grp = groups[0]
+    assert sorted(grp.indices) == [0, 1, 2]
+    flipped = dict(grp.members)
+    assert flipped[2] != flipped[0]          # the mirror construct is reversed
+    one, other = grp.sides(g)
+    side = dict(zip(grp.indices, one))
+    # "harsh" belongs with "cold" and "cruel", so it is on their side
+    assert ({side[0], side[2]} == {"warm", "gentle"}
+            or {side[0], side[2]} == {"cold", "harsh"})
+    assert grp.mean_abs_r > 0.9
+
+
+def test_groups_in_report():
+    g = Grid.from_csv(EXAMPLE)
+    assert construct_groups(g)
+    assert "### Construct groups" in markdown_report(g)
 
 
 def test_constant_construct_gives_nan():

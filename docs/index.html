@@ -177,7 +177,7 @@ const KEY = "repgrid-state-v1";
 let S = blank();
 let step = 0, rIdx = 0, triad = [], odd = -1;
 
-function blank(){return {topic:"",max:5,elements:KELLY_ROLES.map(r=>({role:r,name:""})),constructs:[],ratings:[],self:0,ideal:1,usedTriads:[]};}
+function blank(){return {groupThr:0.6,topic:"",max:5,elements:KELLY_ROLES.map(r=>({role:r,name:""})),constructs:[],ratings:[],self:0,ideal:1,usedTriads:[]};}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 function load(){try{const t=localStorage.getItem(KEY);if(t){const s=JSON.parse(t);if(s&&Array.isArray(s.elements))S=Object.assign(blank(),s);}}catch(e){}}
 const $ = id => document.getElementById(id);
@@ -368,6 +368,53 @@ function jacobi(A0){
   }
   return {vals:A.map((r,i)=>r[i]),vecs:V};
 }
+function constructGroups(Cor,thr){
+  // average-linkage clustering on 1-|r| (mirrors construct_groups in analysis.py)
+  const C=Cor.length, absr=Cor.map(r=>r.map(v=>isNaN(v)?0:Math.abs(v)));
+  let cl=[...Array(C).keys()].filter(i=>!isNaN(Cor[i][i])).map(i=>[i]);
+  const link=(a,b)=>{let s=0;a.forEach(i=>b.forEach(j=>s+=absr[i][j]));return s/(a.length*b.length);};
+  while(cl.length>1){
+    let best=-1,px=-1,py=-1;
+    for(let x=0;x<cl.length;x++)for(let y=x+1;y<cl.length;y++){const s=link(cl[x],cl[y]);if(s>best+1e-12){best=s;px=x;py=y;}}
+    if(best<thr)break;
+    cl[px]=cl[px].concat(cl[py]);cl.splice(py,1);
+  }
+  const groups=cl.filter(m=>m.length>1).map(m=>{
+    const tie=i=>m.reduce((s,j)=>s+(j===i?0:absr[i][j]),0);
+    const anchor=m.reduce((a,i)=>tie(i)>tie(a)?i:a,m[0]);
+    const ordered=[anchor,...m.filter(i=>i!==anchor).sort((a,b)=>absr[anchor][b]-absr[anchor][a])];
+    let s=0,n=0;for(let a=0;a<m.length;a++)for(let b=a+1;b<m.length;b++){s+=absr[m[a]][m[b]];n++;}
+    return {members:ordered.map(i=>({i,flipped:Cor[anchor][i]<0})),mean:s/n};
+  });
+  return groups.sort((a,b)=>b.members.length-a.members.length||b.mean-a.mean);
+}
+function renderGroups(box,A){
+  box.innerHTML="";
+  const thr=S.groupThr||0.6;
+  const head=el("div",{class:"row"});head.style.justifyContent="space-between";
+  head.append(el("h3",{},"Construct groups"));
+  const lab=el("label",{class:"small"});lab.style.margin="0";lab.append("Group when average |r| is at least ");
+  const sel=el("select",{"aria-label":"Grouping threshold"});sel.style.width="auto";
+  [0.5,0.6,0.7,0.8].forEach(v=>sel.append(el("option",{value:String(v)},v.toFixed(1))));
+  sel.value=String(thr);
+  sel.addEventListener("change",()=>{S.groupThr=+sel.value;save();renderGroups(box,A);});
+  lab.append(sel);head.append(lab);box.append(head);
+  box.append(el("p",{class:"small muted"},"Constructs that move together, so for this person they partly mean the same thing. Each group lists the poles that go together on each side. A lower threshold makes bigger, looser groups."));
+  const groups=constructGroups(A.Cor,thr);
+  if(!groups.length){box.append(el("p",{class:"small"},"No constructs move together this closely."));return;}
+  const grouped=new Set();
+  groups.forEach((g,n)=>{
+    g.members.forEach(m=>grouped.add(m.i));
+    box.append(el("p",{style:"margin:14px 0 4px;font-weight:600"},`Group ${n+1} · ${g.members.map(m=>"C"+(m.i+1)).join(", ")} · average |r| = ${g.mean.toFixed(2)}`));
+    const t=table(["#","One side","Other side"],g.members.map(({i,flipped})=>{
+      const c=S.constructs[i];return ["C"+(i+1)+(flipped?" (reversed)":""),flipped?c.right:c.left,flipped?c.left:c.right];}));
+    const tb=t.querySelector("table");tb.style.tableLayout="fixed";
+    const ths=tb.querySelectorAll("th");ths[0].style.width="22%";ths[1].style.width="39%";ths[2].style.width="39%";
+    box.append(t);
+  });
+  const alone=S.constructs.map((_,i)=>i).filter(i=>!grouped.has(i));
+  if(alone.length)box.append(el("p",{class:"small muted"},`Standing on their own: ${alone.map(i=>"C"+(i+1)).join(", ")}.`));
+}
 function poles(comp,n=3){
   const idx=comp.load.map((v,i)=>i).sort((a,b)=>Math.abs(comp.load[b])-Math.abs(comp.load[a])).slice(0,n);
   const pos=[],neg=[];
@@ -428,6 +475,7 @@ function renderResults(){
     tr.append(bar,el("td",{class:"num"},A.variation[i].toFixed(1)+"%"));vt.append(tr);
   });
   cc.append(vt);
+  const gbox=el("div");gbox.style.marginTop="18px";cc.append(gbox);renderGroups(gbox,A);
   const rel=[];for(let a=0;a<C;a++)for(let b=a+1;b<C;b++)if(Math.abs(A.Cor[a][b])>=0.7)rel.push([a,b,A.Cor[a][b]]);
   rel.sort((x,y)=>Math.abs(y[2])-Math.abs(x[2]));
   if(rel.length){
@@ -554,7 +602,7 @@ function adopt(d){
   let self=find(d.self), ideal=find(d.ideal);
   if(self<0)self=els.findIndex(e=>/^(self|me|myself)$/i.test(e));
   if(ideal<0)ideal=els.findIndex(e=>/ideal/i.test(e));
-  S={topic:d.topic||"",max:max===7?7:5,elements:els.map(e=>({role:"",name:e})),constructs:cons,ratings:d.ratings.map(r=>r.slice()),self,ideal,usedTriads:[]};
+  S={groupThr:S.groupThr||0.6,topic:d.topic||"",max:max===7?7:5,elements:els.map(e=>({role:"",name:e})),constructs:cons,ratings:d.ratings.map(r=>r.slice()),self,ideal,usedTriads:[]};
   triad=[];rIdx=0;save();
 }
 function download(name,text,type){

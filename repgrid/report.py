@@ -18,8 +18,9 @@ def _table(header: list[str], rows: list[list[str]]) -> str:
 
 def markdown_report(grid: Grid, self_name: str | None = None,
                     ideal_name: str | None = None,
-                    biplot_path: str | None = None) -> str:
-    s = summarize(grid, self_name, ideal_name)
+                    biplot_path: str | None = None,
+                    group_threshold: float = 0.6) -> str:
+    s = summarize(grid, self_name, ideal_name, group_threshold)
     ve = np.array(s["variance_explained"]) * 100
     lines: list[str] = []
     title = grid.topic or "Repertory grid"
@@ -57,6 +58,26 @@ def markdown_report(grid: Grid, self_name: str | None = None,
     rows = [[f"C{i + 1}", grid.construct_label(i), f"{cv[i]:.1f}%"]
             for i in np.argsort(cv)[::-1]]
     lines += [_table(["#", "Construct", "Share of variation"], rows), ""]
+
+    groups = s["construct_groups"]
+    if groups:
+        lines += ["### Construct groups", "",
+                  "Constructs that move together, so for this person they partly "
+                  "mean the same thing. Each table lists the poles that go together "
+                  "on each side (average-linkage clustering, average "
+                  f"|r| ≥ {group_threshold:.2f}).", ""]
+        grouped = set()
+        for n, g in enumerate(groups, start=1):
+            one, other = g.sides(grid)
+            ids = ", ".join(f"C{i + 1}" for i in g.indices)
+            grouped.update(g.indices)
+            lines += [f"**Group {n}** ({ids}; average |r| = {g.mean_abs_r:.2f})", ""]
+            lines += [_table(["#", "One side", "Other side"],
+                             [[f"C{i + 1}" + (" (reversed)" if f else ""), a, b]
+                              for (i, f), a, b in zip(g.members, one, other)]), ""]
+        alone = [f"C{i + 1}" for i in range(grid.n_constructs) if i not in grouped]
+        if alone:
+            lines += [f"Standing on their own: {', '.join(alone)}.", ""]
 
     if s["related_constructs"]:
         lines += ["**Constructs that move together** (|r| ≥ 0.70). Very high "

@@ -38,6 +38,29 @@ Share of variation shows how much each construct is used to tell the elements ap
 | C3 | Curious / Incurious | 11.0% |
 | C7 | Traditional / Unconventional | 10.3% |
 
+### Construct groups
+
+Constructs that move together, so for this person they partly mean the same thing. Each table lists the poles that go together on each side (average-linkage clustering, average |r| ≥ 0.60).
+
+**Group 1** (C1, C6, C5, C8, C2; average |r| = 0.76)
+
+| # | One side | Other side |
+|---|---|---|
+| C1 | Calm under pressure | Easily rattled |
+| C6 | Follows through | Leaves things unfinished |
+| C5 | Honest | Manipulative |
+| C8 | Shows feelings | Keeps feelings hidden |
+| C2 | Warm | Cold |
+
+**Group 2** (C3, C7; average |r| = 0.62)
+
+| # | One side | Other side |
+|---|---|---|
+| C3 | Curious | Incurious |
+| C7 (reversed) | Unconventional | Traditional |
+
+Standing on their own: C4.
+
 **Constructs that move together** (|r| ≥ 0.70). Very high values suggest two constructs work as one:
 
 - C2 and C5: r = +0.94 (same direction)

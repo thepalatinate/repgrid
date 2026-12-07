@@ -57,10 +57,12 @@ def cmd_analyze(args) -> int:
                       "(pip install 'repgrid[plot]')", file=sys.stderr)
 
     if args.json:
-        text = json.dumps(summarize(grid, args.self_name, args.ideal),
+        text = json.dumps(summarize(grid, args.self_name, args.ideal,
+                                    args.group_threshold),
                           default=_default, indent=2)
     else:
-        text = markdown_report(grid, args.self_name, args.ideal, biplot_name)
+        text = markdown_report(grid, args.self_name, args.ideal, biplot_name,
+                               args.group_threshold)
 
     if out_dir:
         name = "summary.json" if args.json else "report.md"
@@ -96,6 +98,9 @@ def main(argv: list[str] | None = None) -> int:
                                     "(overrides '# scale:' in the file)")
     a.add_argument("--out", help="folder for report.md and plots "
                                  "(default: print the report)")
+    a.add_argument("--group-threshold", type=float, default=0.6,
+                   help="average |r| needed for constructs to form a group "
+                        "(default 0.6; lower makes bigger, looser groups)")
     a.add_argument("--json", action="store_true", help="output JSON instead of Markdown")
     a.add_argument("--no-plots", action="store_true", help="skip PNG plots")
     a.set_defaults(func=cmd_analyze)

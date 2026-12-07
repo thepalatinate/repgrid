@@ -84,6 +84,7 @@ Warm,Cold,2,1,1,4
 |---|---|
 | **Element distances** | Euclidean distance across all constructs, scaled from 0 to 1. This shows who is seen as alike. |
 | **Construct correlations** | Pearson *r* between constructs. Very high values (\|r\| ≥ 0.9) suggest two constructs work as one for this person. |
+| **Construct groups** | Average-linkage clustering on 1 − \|r\|. Constructs that move together are grouped, with the poles that go together lined up on each side. Mirror-image constructs are reversed to fit. The threshold can be adjusted: use `--group-threshold` in Python or the selector in the web app (default: average \|r\| ≥ 0.6). |
 | **Construct variation** | Each construct's share of total variation. This shows which constructs the person uses most. |
 | **Principal components** | SVD of the construct-centred grid, following Slater's INGRID. The first component is usually the person's main way of seeing things. |
 | **Self vs. ideal self** | The distance between the two, and construct-by-construct gaps. This shows where the person wants to change. |
