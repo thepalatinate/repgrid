@@ -23,6 +23,57 @@
 
 ![Biplot](biplot.png)
 
+## How many dimensions
+
+The first component carries **62%** of the variation. **2** components carry more than random data would (broken-stick baseline, Frontier 1976).
+
+When one dimension carries most of the variation, the person sees people mainly through one lens (tight or simple construing). Variation spread over many dimensions means looser, more complex construing.
+
+| Component | Variance | Random baseline | Meaningful |
+|---|---|---|---|
+| 1 | 62.2% | 34.0% | yes |
+| 2 | 23.6% | 21.5% | yes |
+| 3 | 6.4% | 15.2% |  |
+| 4 | 4.4% | 11.1% |  |
+| 5 | 2.6% | 7.9% |  |
+| 6 | 0.3% | 5.4% |  |
+| 7 | 0.3% | 3.3% |  |
+| 8 | 0.1% | 1.6% |  |
+
+![Scree plot](scree.png)
+
+## Extreme ratings
+
+**35%** of all ratings are at either end of the scale (1 or 5). A high share is often read as polarised, all-or-nothing construing; it also matters *who* is seen in extremes.
+
+| Element | Extreme ratings |
+|---|---|
+| Ideal self | 62% |
+| Mother | 62% |
+| Admired person | 50% |
+| Partner | 38% |
+| Disliked person | 38% |
+| Best friend | 25% |
+| Teacher | 25% |
+| Father | 25% |
+| Sibling | 12% |
+| Self | 12% |
+
+<details><summary>Extreme ratings by construct</summary>
+
+| # | Construct | Extreme ratings |
+|---|---|---|
+| C5 | Honest / Manipulative | 60% |
+| C2 | Warm / Cold | 50% |
+| C6 | Follows through / Leaves things unfinished | 40% |
+| C3 | Curious / Incurious | 40% |
+| C1 | Calm under pressure / Easily rattled | 30% |
+| C4 | Spontaneous / Plans everything | 20% |
+| C7 | Traditional / Unconventional | 20% |
+| C8 | Shows feelings / Keeps feelings hidden | 20% |
+
+</details>
+
 ## Constructs
 
 Share of variation shows how much each construct is used to tell the elements apart.

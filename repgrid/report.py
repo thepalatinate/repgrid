@@ -50,6 +50,38 @@ def markdown_report(grid: Grid, self_name: str | None = None,
     if biplot_path:
         lines += [f"![Biplot]({biplot_path})", ""]
 
+    # dimensionality
+    dim = s["dimensionality"]
+    lines += ["## How many dimensions", "",
+              f"The first component carries **{dim.first_component * 100:.0f}%** "
+              f"of the variation. **{dim.significant}** component"
+              f"{'' if dim.significant == 1 else 's'} carry more than random "
+              "data would (broken-stick baseline, Frontier 1976).", "",
+              "When one dimension carries most of the variation, the person sees "
+              "people mainly through one lens (tight or simple construing). Variation "
+              "spread over many dimensions means looser, more complex construing.", ""]
+    rows = [[str(k + 1), f"{v * 100:.1f}%", f"{b * 100:.1f}%", "yes" if k < dim.significant else ""]
+            for k, (v, b) in enumerate(zip(dim.variance, dim.baseline)) if v > 0.0005]
+    lines += [_table(["Component", "Variance", "Random baseline", "Meaningful"], rows), ""]
+    if biplot_path:
+        lines += ["![Scree plot](scree.png)", ""]
+
+    # extremity
+    ex = s["extremity"]
+    lines += ["## Extreme ratings", "",
+              f"**{ex.overall * 100:.0f}%** of all ratings are at either end of the "
+              f"scale ({grid.scale_min} or {grid.scale_max}). A high share is often read "
+              "as polarised, all-or-nothing construing; it also matters *who* is seen "
+              "in extremes.", ""]
+    order = np.argsort(-ex.by_element)
+    lines += [_table(["Element", "Extreme ratings"],
+                     [[grid.elements[j], f"{ex.by_element[j] * 100:.0f}%"] for j in order]), ""]
+    order = np.argsort(-ex.by_construct)
+    lines += ["<details><summary>Extreme ratings by construct</summary>", "",
+              _table(["#", "Construct", "Extreme ratings"],
+                     [[f"C{i + 1}", grid.construct_label(i), f"{ex.by_construct[i] * 100:.0f}%"]
+                      for i in order]), "", "</details>", ""]
+
     # constructs
     lines += ["## Constructs", "",
               "Share of variation shows how much each construct is used to tell "

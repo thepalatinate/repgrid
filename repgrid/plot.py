@@ -72,6 +72,36 @@ def biplot(grid: Grid, path: str | Path | None = None, highlight=(),
     return fig
 
 
+def scree(grid: Grid, path: str | Path | None = None):
+    """Scree plot of component variances against the broken-stick
+    baseline (variance expected if it were split at random)."""
+    import matplotlib
+    if path is not None:
+        matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from .analysis import dimensionality
+    dim = dimensionality(grid)
+    keep = dim.variance > 0.0005
+    x = np.arange(1, keep.sum() + 1)
+    fig, ax = plt.subplots(figsize=(6, 3.6))
+    ax.plot(x, dim.variance[keep] * 100, "o-", color="#1d4ed8", label="Your grid")
+    ax.plot(x, dim.baseline[keep] * 100, "--", color="#9aa5b1", label="Random baseline")
+    ax.set_xlabel("Component")
+    ax.set_ylabel("% of variation")
+    ax.set_xticks(x)
+    ax.set_title(f"{dim.significant} meaningful component"
+                 f"{'' if dim.significant == 1 else 's'}", fontsize=11)
+    ax.legend(frameon=False)
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    fig.tight_layout()
+    if path is not None:
+        fig.savefig(path, dpi=150)
+        plt.close(fig)
+    return fig
+
+
 def heatmap(grid: Grid, path: str | Path | None = None, kind: str = "elements"):
     """Heatmap of element distances (``kind="elements"``) or construct
     correlations (``kind="constructs"``)."""

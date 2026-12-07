@@ -327,8 +327,22 @@ function ratingNext(){
 
 /* ---------- analysis (mirrors repgrid/analysis.py) ---------- */
 function mean(a){return a.reduce((x,y)=>x+y,0)/a.length;}
-function analyse(){
-  const R=S.ratings, C=R.length, E=S.elements.length, range=S.max-1;
+function current(){syncRatings();return {elements:names(),constructs:S.constructs.map(c=>({left:c.left,right:c.right})),ratings:S.ratings,max:S.max};}
+function analyse(){return analyseGrid(current());}
+function brokenStick(n){return [...Array(n)].map((_,k)=>{let s=0;for(let i=k+1;i<=n;i++)s+=1/i;return s/n;});}
+function dims(A){
+  const v=A.comps.map(c=>c.var), b=brokenStick(v.length);
+  let sig=0;for(let k=0;k<v.length;k++){if(v[k]>b[k])sig++;else break;}
+  return {v,b,sig,first:v[0]};
+}
+function extremes(g){
+  const R=g.ratings, C=R.length, E=R[0].length, isX=v=>v===1||v===g.max;
+  let all=0;const byE=new Array(E).fill(0), byC=new Array(C).fill(0);
+  R.forEach((r,i)=>r.forEach((v,j)=>{if(isX(v)){all++;byE[j]++;byC[i]++;}}));
+  return {overall:all/(C*E),byE:byE.map(x=>x/C),byC:byC.map(x=>x/E)};
+}
+function analyseGrid(g){
+  const R=g.ratings, C=R.length, E=g.elements.length, range=g.max-1;
   const X=R.map(r=>{const m=mean(r);return r.map(v=>v-m);});
   const D=[...Array(E)].map((_,a)=>[...Array(E)].map((_,b)=>Math.sqrt(R.reduce((s,r)=>s+(r[a]-r[b])**2,0))/(Math.sqrt(C)*range)));
   const norms=X.map(r=>Math.sqrt(r.reduce((s,v)=>s+v*v,0)));
@@ -443,6 +457,33 @@ function renderResults(){
   box.append(d);
   if(A.comps[1])box.append(biplot(A,n));
 
+  // how many dimensions
+  const D=dims(A);
+  box.append(el("h2",{},"How many dimensions"));
+  const dc=el("div",{class:"card"});
+  dc.append(el("p",{},`The first component carries ${pct(D.first)} of the variation. ${D.sig} component${D.sig===1?"":"s"} carry more than random data would (broken-stick baseline, Frontier 1976).`));
+  dc.append(el("p",{class:"small muted"},"When one dimension carries most of the variation, the person sees people mainly through one lens (tight or simple construing). Variation spread over many dimensions means looser, more complex construing."));
+  dc.append(screePlot(D));
+  box.append(dc);
+
+  // extreme ratings
+  const X=extremes(current());
+  box.append(el("h2",{},"Extreme ratings"));
+  const xc=el("div",{class:"card"});
+  xc.append(el("p",{},`${pct(X.overall)} of all ratings are at either end of the scale (1 or ${S.max}).`));
+  xc.append(el("p",{class:"small muted"},"A high share is often read as polarised, all-or-nothing construing. It also matters who is seen in extremes."));
+  const xt=el("table");
+  [...X.byE.keys()].sort((a,b)=>X.byE[b]-X.byE[a]).forEach(j=>{
+    const tr=el("tr");tr.append(el("td",{},n[j]));
+    const bar=el("td");bar.style.width="45%";const bb=el("div",{class:"bar"});bb.style.width=Math.max(1,X.byE[j]*100)+"%";bar.append(bb);
+    tr.append(bar,el("td",{class:"num"},pct(X.byE[j])));xt.append(tr);
+  });
+  xc.append(xt);
+  const xd=el("details");xd.append(el("summary",{class:"small"},"By construct"));
+  xd.append(table(["#","Construct","Extreme ratings"],[...X.byC.keys()].sort((a,b)=>X.byC[b]-X.byC[a]).map(i=>["C"+(i+1),`${S.constructs[i].left} / ${S.constructs[i].right}`,pct(X.byC[i])]),[2]));
+  xc.append(xd);
+  box.append(xc);
+
   // self vs ideal
   const si=S.self, ii=S.ideal;
   if(si>=0||ii>=0){
@@ -502,6 +543,30 @@ function renderResults(){
   ec.append(heat(A.D,n,false));
   box.append(ec);
 
+  // change over time
+  box.append(el("h2",{},"Change over time"));
+  const cc2=el("div",{class:"card"});
+  cc2.append(el("p",{class:"small muted"},"Open another grid with the same people and constructs, rated at a different time (for example before and after therapy). Elements are matched by name and constructs by their poles."));
+  const row=el("div",{class:"row"});
+  const which=el("select",{"aria-label":"Is the other grid earlier or later?"});which.style.width="auto";
+  which.append(el("option",{value:"earlier"},"The other grid is earlier"),el("option",{value:"later"},"The other grid is later"));
+  const inp=el("input",{type:"file",accept:".csv,.json"});inp.style.display="none";
+  const btn=el("button",{onclick:()=>inp.click()},"Open the other grid");
+  row.append(which,btn,inp);cc2.append(row);
+  const cerr=el("p",{class:"err"}), cout=el("div");cc2.append(cerr,cout);
+  inp.addEventListener("change",async e=>{
+    const f=e.target.files[0];if(!f)return;
+    try{
+      const t=await f.text();const other=normalise(/\.json$/i.test(f.name)?JSON.parse(t):parseCSV(t));
+      const cur=current();
+      const [before,after]=which.value==="earlier"?[other,cur]:[cur,other];
+      cout.innerHTML="";cerr.textContent="";
+      renderComparison(cout,compareGrids(before,after),which.value==="earlier"?["Earlier ("+f.name+")","This grid"]:["This grid","Later ("+f.name+")"]);
+    }catch(err){cerr.textContent="Couldn't compare: "+err.message;}
+    e.target.value="";
+  });
+  box.append(cc2);
+
   box.append(el("p",{class:"callout small"},"A repertory grid maps how one person construes their world at one moment. Treat these numbers as prompts for reflection and conversation, not as a test score or diagnosis."));
 }
 function table(head,rows,numCols=[]){
@@ -558,6 +623,83 @@ function biplot(A,n){
   const card=el("div",{class:"card"});card.append(svg);
   card.append(el("p",{class:"small muted"},`Horizontal axis: component 1 (${Math.round(c1.var*100)}% of variation). Vertical axis: component 2 (${Math.round(c2.var*100)}%). Dots are elements; lines are constructs. Elements near a pole label are rated toward that pole. Elements close together are seen as alike.`));
   return card;
+}
+
+function screePlot(D){
+  const NS="http://www.w3.org/2000/svg",W=520,H=200,pl=44,pb=30,pt=12,pr=12;
+  const k=D.v.filter(x=>x>0.0005).length, top=Math.max(D.v[0],D.b[0])*100;
+  const ymax=Math.ceil(top/10)*10||10, x=i=>pl+(k===1?0:i*(W-pl-pr)/(k-1)), y=v=>pt+(1-v*100/ymax)*(H-pt-pb);
+  const svg=document.createElementNS(NS,"svg");svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.setAttribute("width","100%");
+  svg.setAttribute("role","img");svg.setAttribute("aria-label","Scree plot of component variance against a random baseline");
+  svg.style.maxWidth="560px";
+  const mk=(t,a,txt)=>{const e=document.createElementNS(NS,t);for(const[p,q]of Object.entries(a))e.setAttribute(p,q);if(txt!==undefined)e.textContent=txt;svg.append(e);return e;};
+  for(let g=0;g<=ymax;g+=10){mk("line",{x1:pl,x2:W-pr,y1:y(g/100),y2:y(g/100),stroke:"currentColor","stroke-opacity":.08});mk("text",{x:pl-6,y:y(g/100)+4,"font-size":11,"text-anchor":"end",style:"fill:var(--muted)"},g+"%");}
+  const path=(arr,attrs)=>mk("polyline",Object.assign({points:arr.slice(0,k).map((v,i)=>`${x(i)},${y(v)}`).join(" "),fill:"none"},attrs));
+  path(D.b,{stroke:"#94a3b8","stroke-dasharray":"5 4","stroke-width":1.5});
+  path(D.v,{style:"stroke:var(--accent)","stroke-width":2});
+  D.v.slice(0,k).forEach((v,i)=>{mk("circle",{cx:x(i),cy:y(v),r:4,style:`fill:${i<D.sig?"var(--accent)":"var(--card)"};stroke:var(--accent)`,"stroke-width":1.5});
+    mk("text",{x:x(i),y:H-10,"font-size":11,"text-anchor":"middle",style:"fill:var(--muted)"},String(i+1));});
+  const wrap=el("div");wrap.append(svg);
+  wrap.append(el("p",{class:"small muted"},"Solid line: your grid (filled dots are meaningful components). Dashed line: what random data would give. Horizontal axis: component number."));
+  return wrap;
+}
+function normalise(d){
+  const els=d.elements.map(e=>typeof e==="string"?e:e.name);
+  const cons=d.constructs.map(c=>Array.isArray(c)?{left:c[0],right:c[1]}:{left:c.left,right:c.right});
+  const max=(d.scale&&d.scale[1])||5;
+  if(d.ratings.some(r=>r.some(v=>v==null||isNaN(v))))throw new Error("that grid has missing ratings.");
+  return {elements:els,constructs:cons,ratings:d.ratings,max};
+}
+function compareGrids(b,a){
+  if(b.max!==a.max)throw new Error("the two grids use different rating scales.");
+  const key=s=>String(s).toLowerCase().split(/\s+/).filter(Boolean).join(" ");
+  const aE=new Map(a.elements.map((e,j)=>[key(e),j]));
+  const common=b.elements.map((e,j)=>[j,aE.get(key(e))]).filter(p=>p[1]!==undefined);
+  const bKeys=new Set(b.elements.map(key));
+  const dropped=[...b.elements.filter(e=>!aE.has(key(e))),...a.elements.filter(e=>!bKeys.has(key(e)))];
+  const aC=new Map();a.constructs.forEach((c,i)=>{aC.set(key(c.left)+"|"+key(c.right),[i,false]);const r=key(c.right)+"|"+key(c.left);if(!aC.has(r))aC.set(r,[i,true]);});
+  const cc=[],used=new Set();
+  b.constructs.forEach((c,i)=>{const h=aC.get(key(c.left)+"|"+key(c.right));if(h){cc.push([i,...h]);used.add(h[0]);}else dropped.push(`${c.left} / ${c.right}`);});
+  a.constructs.forEach((c,i)=>{if(!used.has(i))dropped.push(`${c.left} / ${c.right}`);});
+  if(common.length<3||cc.length<2)throw new Error(`the grids share ${common.length} elements and ${cc.length} constructs; at least 3 elements and 2 constructs must match by name.`);
+  const els=common.map(([j])=>b.elements[j]), cons=cc.map(([i])=>b.constructs[i]);
+  const B={elements:els,constructs:cons,max:b.max,ratings:cc.map(([i])=>common.map(([j])=>b.ratings[i][j]))};
+  const A={elements:els,constructs:cons,max:b.max,ratings:cc.map(([,k,flip])=>common.map(([,j])=>{const v=a.ratings[k][j];return flip?1+a.max-v:v;}))};
+  return {B,A,dropped};
+}
+function renderComparison(box,cmp,labels){
+  const {B,A,dropped}=cmp, C=B.constructs.length, E=B.elements.length, range=B.max-1;
+  const pct=v=>Math.round(v*100)+"%";
+  const delta=(x0,x1,p,u="")=>{const f=10**p;const d=Math.round((Math.round(x1*f)-Math.round(x0*f)))/f;return d===0?"0":(d>0?"+":"")+d.toFixed(p)+u;};
+  let ss=0;B.ratings.forEach((r,i)=>r.forEach((v,j)=>ss+=(A.ratings[i][j]-v)**2));
+  const overall=Math.sqrt(ss/(C*E))/range;
+  box.append(el("p",{},`Comparing ${E} elements and ${C} constructs that appear in both grids. Overall change: ${overall.toFixed(2)} (0 = identical ratings, 1 = every rating moved from one end of the scale to the other).`));
+  if(dropped.length)box.append(el("p",{class:"small muted"},"Left out because they appear in only one grid: "+dropped.join("; ")+"."));
+  const aB=analyseGrid(B), aA=analyseGrid(A), dB=dims(aB), dA=dims(aA), xB=extremes(B), xA=extremes(A);
+  const rows=[];
+  const si=S.self, ii=S.ideal, nm=names();
+  const sIdx=si>=0?B.elements.findIndex(e=>e.toLowerCase()===nm[si].toLowerCase()):-1;
+  const iIdx=ii>=0?B.elements.findIndex(e=>e.toLowerCase()===nm[ii].toLowerCase()):-1;
+  if(sIdx>=0&&iIdx>=0)rows.push([`${B.elements[sIdx]} to ${B.elements[iIdx]} distance`,aB.D[sIdx][iIdx].toFixed(2),aA.D[sIdx][iIdx].toFixed(2),delta(aB.D[sIdx][iIdx],aA.D[sIdx][iIdx],2)]);
+  rows.push(["First component share",pct(dB.first),pct(dA.first),delta(dB.first*100,dA.first*100,0," pts")]);
+  rows.push(["Meaningful components",dB.sig,dA.sig,delta(dB.sig,dA.sig,0)]);
+  rows.push(["Extreme ratings",pct(xB.overall),pct(xA.overall),delta(xB.overall*100,xA.overall*100,0," pts")]);
+  box.append(el("h3",{},"Key indices"),table(["",labels[0],labels[1],"Change"],rows,[1,2,3]));
+  box.append(el("p",{class:"small muted"},"A shrinking self to ideal-self distance is the classic sign of change in therapy. A falling first-component share or fewer extreme ratings suggest construing has become less one-dimensional or less polarised."));
+  if(sIdx>=0&&iIdx>=0){
+    const g=[];for(let c=0;c<C;c++){const g0=Math.abs(B.ratings[c][sIdx]-B.ratings[c][iIdx]),g1=Math.abs(A.ratings[c][sIdx]-A.ratings[c][iIdx]);if(g0||g1)g.push([g1-g0,c,g0,g1]);}
+    g.sort((p,q)=>p[0]-q[0]);
+    if(g.length){box.append(el("h3",{},`Gap between ${B.elements[sIdx]} and ${B.elements[iIdx]}, by construct`),el("p",{class:"small muted"},"Negative change means the gap has closed."));
+      box.append(table(["#","Construct",labels[0],labels[1],"Change"],g.map(([d,c,g0,g1])=>["C"+(c+1),`${B.constructs[c].left} / ${B.constructs[c].right}`,g0,g1,d===0?"0":(d>0?"+":"")+d]),[2,3,4]));}
+  }
+  const shift=B.elements.map((_,j)=>{let s=0;for(let i=0;i<C;i++)s+=(A.ratings[i][j]-B.ratings[i][j])**2;return Math.sqrt(s)/(Math.sqrt(C)*range);});
+  box.append(el("h3",{},"Which people moved"),el("p",{class:"small muted"},"How far each element moved across all constructs (0 = no change)."));
+  box.append(table(["Element","Shift"],[...shift.keys()].sort((a,b)=>shift[b]-shift[a]).map(j=>[B.elements[j],shift[j].toFixed(2)]),[1]));
+  const corr=(x,y)=>{const mx=mean(x),my=mean(y);let sxy=0,sx=0,sy=0;x.forEach((v,i)=>{sxy+=(v-mx)*(y[i]-my);sx+=(v-mx)**2;sy+=(y[i]-my)**2;});return sx&&sy?sxy/Math.sqrt(sx*sy):NaN;};
+  const ch=B.ratings.map((r,i)=>mean(r.map((v,j)=>Math.abs(A.ratings[i][j]-v))));
+  const st=B.ratings.map((r,i)=>corr(r,A.ratings[i]));
+  box.append(el("h3",{},"Which constructs changed"),el("p",{class:"small muted"},"Mean change is how much ratings moved on average. Stability is the correlation between the two times: low or negative means the construct now sorts people differently, so its meaning or use may have shifted."));
+  box.append(table(["#","Construct","Mean change","Stability"],[...ch.keys()].sort((a,b)=>ch[b]-ch[a]).map(i=>["C"+(i+1),`${B.constructs[i].left} / ${B.constructs[i].right}`,ch[i].toFixed(2),isNaN(st[i])?"—":(st[i]>0?"+":"")+st[i].toFixed(2)]),[2,3]));
 }
 
 /* ---------- import / export ---------- */

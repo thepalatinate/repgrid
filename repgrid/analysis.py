@@ -231,6 +231,63 @@ def component_poles(grid: Grid, result: PCAResult, k: int = 0, n: int = 3
     return pos, neg
 
 
+# ------------------------------------------------------- clinical indices
+def broken_stick(n: int) -> np.ndarray:
+    """Expected share of variance for each of ``n`` components if the
+    variance were split at random (the broken-stick model used by
+    Frontier, 1976, as a baseline for scree plots)."""
+    return np.array([sum(1.0 / i for i in range(k, n + 1)) / n
+                     for k in range(1, n + 1)])
+
+
+@dataclass
+class Dimensionality:
+    """How many dimensions a person's construing uses.
+
+    A large ``first_component`` share means construing is dominated by
+    one dimension ("tight" or simple construing). ``significant`` counts
+    components whose variance beats the broken-stick baseline.
+    """
+
+    variance: np.ndarray        # share per component (0-1)
+    baseline: np.ndarray        # broken-stick share per component
+    significant: int
+
+    @property
+    def first_component(self) -> float:
+        return float(self.variance[0])
+
+
+def dimensionality(grid: Grid) -> Dimensionality:
+    var = pca(grid).variance_explained
+    base = broken_stick(len(var))
+    sig = 0
+    for v, b in zip(var, base):
+        if v > b:
+            sig += 1
+        else:
+            break
+    return Dimensionality(var, base, sig)
+
+
+@dataclass
+class Extremity:
+    """Share of ratings at either end of the scale.
+
+    A high share is often read as polarised, all-or-nothing construing.
+    """
+
+    overall: float
+    by_element: np.ndarray
+    by_construct: np.ndarray
+
+
+def extremity(grid: Grid) -> Extremity:
+    r = grid.ratings
+    ext = (r == grid.scale_min) | (r == grid.scale_max)
+    return Extremity(float(ext.mean()), ext.mean(axis=0), ext.mean(axis=1))
+
+
 # -------------------------------------------------------- self vs. others
 @dataclass
 class Gap:
@@ -280,6 +337,8 @@ def summarize(grid: Grid, self_name: str | None = None,
         "related_constructs": related_constructs(grid),
         "construct_groups": construct_groups(grid, group_threshold),
         "group_threshold": group_threshold,
+        "dimensionality": dimensionality(grid),
+        "extremity": extremity(grid),
         "component_1": component_poles(grid, res, 0),
     }
     if res.n_components > 1:

@@ -46,9 +46,10 @@ def cmd_analyze(args) -> int:
         out_dir.mkdir(parents=True, exist_ok=True)
         if not args.no_plots:
             try:
-                from .plot import biplot, heatmap
+                from .plot import biplot, heatmap, scree
                 hl = [x for x in (args.self_name, args.ideal) if x]
                 biplot(grid, out_dir / "biplot.png", highlight=hl)
+                scree(grid, out_dir / "scree.png")
                 heatmap(grid, out_dir / "element_distances.png", "elements")
                 heatmap(grid, out_dir / "construct_correlations.png", "constructs")
                 biplot_name = "biplot.png"
@@ -68,6 +69,25 @@ def cmd_analyze(args) -> int:
         name = "summary.json" if args.json else "report.md"
         (out_dir / name).write_text(text, encoding="utf-8")
         print(f"Wrote {out_dir / name}")
+    else:
+        print(text)
+    return 0
+
+
+def cmd_compare(args) -> int:
+    from .compare import compare_grids, comparison_report
+    lo, hi = _parse_scale(args.scale)
+    grids = []
+    for p in (args.before, args.after):
+        path = Path(p)
+        grids.append(Grid.from_json(path) if path.suffix.lower() == ".json"
+                     else Grid.from_csv(path, lo, hi))
+    cmp = compare_grids(*grids)
+    text = comparison_report(cmp, args.self_name, args.ideal,
+                             (args.before_label, args.after_label))
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+        print(f"Wrote {args.out}")
     else:
         print(text)
     return 0
@@ -104,6 +124,17 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--json", action="store_true", help="output JSON instead of Markdown")
     a.add_argument("--no-plots", action="store_true", help="skip PNG plots")
     a.set_defaults(func=cmd_analyze)
+
+    m = sub.add_parser("compare", help="compare two grids, e.g. before and after")
+    m.add_argument("before", help="earlier grid (.csv or .json)")
+    m.add_argument("after", help="later grid (.csv or .json)")
+    m.add_argument("--self", dest="self_name", help="name of the 'self' element")
+    m.add_argument("--ideal", help="name of the 'ideal self' element")
+    m.add_argument("--scale", help="rating scale such as 1-5")
+    m.add_argument("--before-label", default="Before")
+    m.add_argument("--after-label", default="After")
+    m.add_argument("--out", help="write the Markdown report to this file")
+    m.set_defaults(func=cmd_compare)
 
     c = sub.add_parser("convert", help="convert between .csv and .json")
     c.add_argument("grid")

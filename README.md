@@ -28,7 +28,8 @@ Open `docs/index.html` in any browser, or use the GitHub Pages link above.
 - Elements can use Kelly's classic roles or your own.
 - Triads are chosen so that every element gets compared.
 - Ratings are entered one construct at a time, with large tap targets that work on phones.
-- Results include a biplot, a self vs. ideal-self comparison, construct salience, correlations and a distance matrix.
+- Results include a biplot, a self vs. ideal-self comparison, a scree plot with a random baseline, extreme ratings, construct groups and salience, correlations and a distance matrix.
+- **Change over time:** open a second grid from another time point to see what has shifted.
 - You can save and load your grid as **CSV** or **JSON**. Your work also autosaves in the browser's local storage.
 
 ## Python
@@ -43,7 +44,17 @@ pip install "git+https://github.com/thepalatinate/repgrid.git#egg=repgrid[plot]"
 repgrid analyze examples/people.csv --self "Self" --ideal "Ideal self" --out results/
 ```
 
-This writes `results/report.md`, `biplot.png`, `element_distances.png` and `construct_correlations.png`. You can also:
+This writes `results/report.md`, `biplot.png`, `scree.png`, `element_distances.png` and `construct_correlations.png`.
+
+To compare two grids from the same person, for example before and after therapy:
+
+```bash
+repgrid compare examples/people.csv examples/people_after.csv --self "Self" --ideal "Ideal self"
+```
+
+Elements are matched by name and constructs by their poles. If a construct's poles were entered the other way round, it is flipped to match.
+
+You can also:
 
 - leave out `--out` to print the report
 - add `--json` to get machine-readable output
@@ -87,7 +98,10 @@ Warm,Cold,2,1,1,4
 | **Construct groups** | Average-linkage clustering on 1 − \|r\|. Constructs that move together are grouped, with the poles that go together lined up on each side. Mirror-image constructs are reversed to fit. The threshold can be adjusted: use `--group-threshold` in Python or the selector in the web app (default: average \|r\| ≥ 0.6). |
 | **Construct variation** | Each construct's share of total variation. This shows which constructs the person uses most. |
 | **Principal components** | SVD of the construct-centred grid, following Slater's INGRID. The first component is usually the person's main way of seeing things. |
-| **Self vs. ideal self** | The distance between the two, and construct-by-construct gaps. This shows where the person wants to change. |
+| **Self vs. ideal self** | The distance between the two, and construct-by-construct gaps. This shows where the person wants to change. A large gap is usually read as dissatisfaction with oneself. |
+| **How many dimensions** | The first component's share of the variation, and how many components carry more than random data would (broken-stick baseline, Frontier 1976). A dominant first component suggests tight or one-dimensional construing; variation spread across many components suggests looser, more complex construing. |
+| **Extreme ratings** | The share of ratings at either end of the scale, overall and for each element and construct. A high share is often read as polarised, all-or-nothing construing. Who is seen in extremes matters too. |
+| **Change over time** | Compares two grids with the same people and constructs, for example before and after therapy. It reports the change in self to ideal-self distance, dimensionality and extremity; how far each person moved; and how much each construct changed and how stable it stayed. |
 
 Python and the web app use the same calculations and give the same results on the example grid.
 
